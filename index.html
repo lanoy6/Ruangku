@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuangKu - Cek & Booking Ruangan Kosong Kampus</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- TOP HEADER & ROLE SWITCHER -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-4">
+                
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('rooms')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-700 to-brand-500 flex items-center justify-center text-white text-xl font-bold shadow-md shadow-brand-200">
+                        <i class="fa-solid fa-building-circle-check"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-extrabold text-gray-900 tracking-tight block leading-none">Ruang<span class="text-brand-600">Ku</span></span>
+                        <span class="text-[10px] text-gray-500 font-medium tracking-wider uppercase">Sistem Booking Kampus</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop) -->
+                <nav class="hidden md:flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                    <button id="navTabRooms" onclick="switchTab('rooms')" class="px-4 py-2 text-sm font-semibold rounded-lg text-brand-700 bg-white shadow-sm transition">
+                        <i class="fa-solid fa-door-open mr-1.5"></i> Daftar Ruangan
+                    </button>
+                    <button id="navTabBookings" onclick="switchTab('bookings')" class="px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition relative">
+                        <i class="fa-solid fa-calendar-check mr-1.5"></i> Riwayat & Booking
+                        <span id="pendingBadge" class="hidden absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                    </button>
+                    <button id="navTabReport" onclick="openReportModal()" class="px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition">
+                        <i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-500"></i> Lapor Kerusakan
+                    </button>
+                </nav>
+
+                <!-- Profile & Role Simulator Switcher -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span id="userDisplayName" class="text-xs font-bold text-gray-900">Rizky Adlani</span>
+                        <span id="userDisplayId" class="text-[11px] text-gray-500">NIM: 22010199</span>
+                    </div>
+
+                    <!-- Role Switcher Dropdown -->
+                    <div class="relative">
+                        <select id="roleSelector" onchange="changeUserRole(this.value)" class="bg-brand-50 border border-brand-200 text-brand-800 font-semibold text-xs rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <option value="mahasiswa">👨‍🎓 Mahasiswa</option>
+                            <option value="dosen">👨‍🏫 Dosen</option>
+                            <option value="admin">🛠️ Admin BAAK</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVIGATION TABS (Mobile View) -->
+    <div class="md:hidden bg-white border-b border-gray-200 px-4 py-2 flex justify-around">
+        <button id="mobileNavRooms" onclick="switchTab('rooms')" class="flex-1 text-center py-2 text-xs font-bold text-brand-600 border-b-2 border-brand-600">
+            <i class="fa-solid fa-door-open block text-base mb-1"></i> Ruangan
+        </button>
+        <button id="mobileNavBookings" onclick="switchTab('bookings')" class="flex-1 text-center py-2 text-xs font-semibold text-gray-500 relative">
+            <i class="fa-solid fa-calendar-check block text-base mb-1"></i> Status Booking
+            <span id="mobilePendingBadge" class="hidden absolute top-1 right-6 bg-amber-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        </button>
+        <button onclick="openReportModal()" class="flex-1 text-center py-2 text-xs font-semibold text-gray-500">
+            <i class="fa-solid fa-triangle-exclamation block text-base mb-1 text-amber-500"></i> Lapor
+        </button>
+    </div>
+
+    <!-- MAIN BODY CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- BANNER INFO (Contextual based on Role) -->
+        <div id="roleBanner" class="bg-gradient-to-r from-gray-900 to-gray-800 text-white rounded-2xl p-4 sm:p-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span id="roleBadge" class="bg-brand-500/20 text-brand-300 border border-brand-500/30 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider">
+                        Mahasiswa Mode
+                    </span>
+                    <span class="text-xs text-gray-400">• Real-Time Status Ruangan</span>
+                </div>
+                <h1 id="bannerTitle" class="text-xl sm:text-2xl font-bold">Cari & Booking Ruangan Kampus</h1>
+                <p id="bannerDesc" class="text-gray-300 text-xs sm:text-sm">Temukan ruangan kosong untuk belajar kelompok, kegiatan UKM, atau kelas pengganti secara instant.</p>
+            </div>
+            <button onclick="switchTab('bookings')" class="bg-white text-gray-900 hover:bg-gray-100 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0">
+                <i class="fa-solid fa-clock-rotate-left mr-1.5"></i> Cek Booking Saya
+            </button>
+        </div>
+
+        <!-- TAB 1: DAFTAR RUANGAN & FILTER PINTAR -->
+        <div id="viewRooms" class="space-y-6">
+
+            <!-- FILTER BAR & SEARCH -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-gray-200/80 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    
+                    <!-- Search Input -->
+                    <div class="relative">
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Cari Ruangan / Gedung</label>
+                        <div class="relative">
+                            <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Contoh: FT-01 atau Gedung A..." class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400 text-sm"></i>
+                        </div>
+                    </div>
+
+                    <!-- Gedung Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Gedung</label>
+                        <select id="buildingFilter" onchange="applyFilters()" class="w-full py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                            <option value="ALL">Semua Gedung</option>
+                            <option value="Gedung A">Gedung A (Fakultas Teknik)</option>
+                            <option value="Gedung B">Gedung B (Fakultas Ekonomi)</option>
+                            <option value="Gedung C">Gedung C (Fakultas Ilmu Komputer)</option>
+                        </select>
+                    </div>
+
+                    <!-- Min Capacity Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Kapasitas Min (Orang)</label>
+                        <select id="capacityFilter" onchange="applyFilters()" class="w-full py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                            <option value="0">Semua Kapasitas</option>
+                            <option value="20">≥ 20 Orang</option>
+                            <option value="35">≥ 35 Orang</option>
+                            <option value="50">≥ 50 Orang</option>
+                        </select>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">Status Ketersediaan</label>
+                        <select id="statusFilter" onchange="applyFilters()" class="w-full py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+                            <option value="ALL">Semua Status</option>
+                            <option value="KOSONG">🟢 Kosong Saja</option>
+                            <option value="TERISI">🔴 Terisi Saja</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Facilities Checkboxes Filter -->
+                <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-4 text-xs font-medium text-gray-600">
+                    <span class="font-bold text-gray-700">Fasilitas Bertema:</span>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" value="AC" onchange="applyFilters()" class="facilityCheck rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <span><i class="fa-solid fa-snowflake text-blue-400"></i> AC</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" value="Proyektor" onchange="applyFilters()" class="facilityCheck rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <span><i class="fa-solid fa-video text-purple-500"></i> Proyektor</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" value="Papan Tulis" onchange="applyFilters()" class="facilityCheck rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <span><i class="fa-solid fa-chalkboard text-emerald-600"></i> Papan Tulis</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" value="Sound System" onchange="applyFilters()" class="facilityCheck rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                        <span><i class="fa-solid fa-volume-high text-amber-500"></i> Sound System</span>
+                    </label>
+
+                    <button onclick="resetFilters()" class="ml-auto text-brand-600 hover:text-brand-700 font-semibold underline text-xs">
+                        Reset Filter
+                    </button>
+                </div>
+            </div>
+
+            <!-- ROOMS CARDS GRID -->
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    Daftar Ruangan 
+                    <span id="roomCountTag" class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full font-semibold">0 Ruangan</span>
+                </h2>
+                <div class="flex items-center gap-2 text-xs text-gray-500">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Kosong
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 ml-2"></span> Terisi / Ada Kuliah
+                </div>
+            </div>
+
+            <div id="roomsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Cards dynamically populated by JS -->
+            </div>
+
+            <!-- EMPTY STATE -->
+            <div id="emptyRooms" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-gray-300">
+                <i class="fa-solid fa-door-closed text-4xl text-gray-300 mb-3 block"></i>
+                <h3 class="text-base font-bold text-gray-700">Tidak ada ruangan yang cocok</h3>
+                <p class="text-xs text-gray-500 mt-1">Coba sesuaikan kata kunci atau filter yang Anda pilih.</p>
+                <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl hover:bg-brand-700 transition">
+                    Tampilkan Semua Ruangan
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 2: RIWAYAT & APPROVAL BOOKING -->
+        <div id="viewBookings" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200/80 space-y-4">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-900">Daftar & Status Pengajuan Booking</h2>
+                        <p class="text-xs text-gray-500">Pantau proses pengajuan pemesanan ruangan secara real-time.</p>
+                    </div>
+                    <!-- Admin Quick Note -->
+                    <div id="adminNotice" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-800 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-amber-600"></i>
+                        <span>Anda dalam mode <strong>Admin BAAK</strong>. Anda dapat menyetujui atau menolak pengajuan.</span>
+                    </div>
+                </div>
+
+                <!-- BOOKINGS LIST TABLE / CARDS -->
+                <div id="bookingsList" class="space-y-3">
+                    <!-- Dynamic Booking Items -->
+                </div>
+
+                <!-- EMPTY BOOKINGS -->
+                <div id="emptyBookings" class="hidden text-center py-10 bg-gray-50 rounded-xl border border-gray-200">
+                    <i class="fa-solid fa-calendar-xmark text-3xl text-gray-300 mb-2 block"></i>
+                    <p class="text-sm font-semibold text-gray-600">Belum ada data pengajuan booking</p>
+                    <p class="text-xs text-gray-400 mt-0.5">Pilih ruangan kosong di tab "Daftar Ruangan" untuk mengajukan pemesanan.</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL: FORMULIR BOOKING RUANGAN -->
+    <div id="bookingModal" class="fixed inset-0 z-50 invisible opacity-0 transition-all duration-200 flex items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div onclick="closeBookingModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+        <!-- Modal Card -->
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all scale-95 duration-200">
+            <!-- Header Modal -->
+            <div class="bg-gradient-to-r from-brand-700 to-brand-600 px-6 py-4 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-plus"></i> Form Pengajuan Booking Ruangan
+                    </h3>
+                    <p id="modalRoomTitle" class="text-xs text-brand-100 font-medium">Ruangan: FT-01 (Gedung A)</p>
+                </div>
+                <button onclick="closeBookingModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <!-- Form Body -->
+            <form id="bookingForm" onsubmit="handleBookingSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="bookRoomId">
+
+                <!-- Fast Info Tag -->
+                <div id="modalRoomInfo" class="bg-brand-50 border border-brand-200 rounded-xl p-3 text-xs text-brand-900 flex items-center justify-between">
+                    <span><i class="fa-solid fa-users text-brand-600 mr-1"></i> Kapasitas: <strong id="modalCapacity">0</strong> orang</span>
+                    <span><i class="fa-solid fa-layer-group text-brand-600 mr-1"></i> Gedung: <strong id="modalBuilding">-</strong></span>
+                </div>
+
+                <!-- Input User Info -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Pemohon</label>
+                        <input type="text" id="bookUserName" readonly class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label id="bookUserNumLabel" class="block text-xs font-semibold text-gray-700 mb-1">NIM / NIDN</label>
+                        <input type="text" id="bookUserNum" readonly class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 cursor-not-allowed">
+                    </div>
+                </div>
+
+                <!-- Date & Hours Selection -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Tanggal Pemesanan</label>
+                    <input type="date" id="bookDate" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Jam Mulai</label>
+                        <input type="time" id="bookStartTime" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Jam Selesai</label>
+                        <input type="time" id="bookEndTime" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Purpose / Keperluan -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Keperluan / Alasan Booking</label>
+                    <textarea id="bookPurpose" rows="3" required placeholder="Contoh: Rapat Persiapan Lomba UKM ROBOTIK / Kelas Pengganti Algoritma..." class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+                </div>
+
+                <!-- Error Conflict Message -->
+                <div id="bookingConflictAlert" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-base shrink-0"></i>
+                    <span id="conflictAlertText">Jadwal bentrok dengan kegiatan perkuliahan atau booking lain!</span>
+                </div>
+
+                <!-- Buttons -->
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeBookingModal()" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-xl text-xs font-semibold hover:bg-gray-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md shadow-brand-200 transition">
+                        Kirim Pengajuan Booking
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: FITUR LAPOR KERUSAKAN FASILITAS -->
+    <div id="reportModal" class="fixed inset-0 z-50 invisible opacity-0 transition-all duration-200 flex items-center justify-center p-4">
+        <div onclick="closeReportModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden transform transition-all scale-95 duration-200">
+            <div class="bg-amber-600 px-6 py-4 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Lapor Kerusakan Fasilitas Ruangan
+                </h3>
+                <button onclick="closeReportModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <form onsubmit="handleReportSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Pilih Ruangan</label>
+                    <select id="reportRoomSelect" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Fasilitas Bermasalah</label>
+                    <select id="reportFacilityType" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <option value="AC / Pendingin Ruangan">AC (Tidak Dingin / Bocor)</option>
+                        <option value="Proyektor / LCD">Proyektor / LCD (Mati / Buram)</option>
+                        <option value="Papan Tulis / Spidol">Papan Tulis / Rusak</option>
+                        <option value="Sound System / Mikrofon">Sound System / Audio</option>
+                        <option value="Lainnya">Lainnya (Kursi, Lampu, Saklar)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Deskripsi Kerusakan</label>
+                    <textarea id="reportDesc" rows="3" required placeholder="Jelaskan secara rinci kendala fasilitas tersebut..." class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeReportModal()" class="px-4 py-2 border border-gray-300 text-gray-600 rounded-xl text-xs font-semibold hover:bg-gray-100 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow transition">
+                        Kirim Laporan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- JAVASCRIPT LOGIC & STATE MANAGEMENT -->
+    <script>
+        // --- MASTER DATA & STATE ---
+        const currentUser = {
+            role: 'mahasiswa', // 'mahasiswa', 'dosen', 'admin'
+            name: 'Rizky Adlani',
+            idNumber: '22010199'
+        };
+
+        // Master Ruangan Kampus
+        const roomsData = [
+            {
+                id: 'R101',
+                name: 'FT-01',
+                building: 'Gedung A',
+                capacity: 24,
+                facilities: ['AC', 'Proyektor', 'Papan Tulis'],
+                status: 'KOSONG', // KOSONG / TERISI
+                currentSchedule: null
+            },
+            {
+                id: 'R102',
+                name: 'FT-02',
+                building: 'Gedung A',
+                capacity: 35,
+                facilities: ['AC', 'Proyektor', 'Papan Tulis', 'Sound System'],
+                status: 'TERISI',
+                currentSchedule: {
+                    subject: 'Algoritma & Pemrograman',
+                    lecturer: 'Dr. Hendra, M.T.',
+                    until: '10:00 WIB'
+                }
+            },
+            {
+                id: 'R103',
+                name: 'FT-03 (Lab Komputer)',
+                building: 'Gedung A',
+                capacity: 50,
+                facilities: ['AC', 'Proyektor', 'Papan Tulis', 'Sound System'],
+                status: 'KOSONG',
+                currentSchedule: null
+            },
+            {
+                id: 'R201',
+                name: 'FEB-101',
+                building: 'Gedung B',
+                capacity: 40,
+                facilities: ['AC', 'Papan Tulis'],
+                status: 'TERISI',
+                currentSchedule: {
+                    subject: 'Manajemen Keuangan',
+                    lecturer: 'Prof. Supriyadi',
+                    until: '11:30 WIB'
+                }
+            },
+            {
+                id: 'R202',
+                name: 'FEB-102 Auditorium',
+                building: 'Gedung B',
+                capacity: 100,
+                facilities: ['AC', 'Proyektor', 'Papan Tulis', 'Sound System'],
+                status: 'KOSONG',
+                currentSchedule: null
+            },
+            {
+                id: 'R301',
+                name: 'FILKOM-301',
+                building: 'Gedung C',
+                capacity: 30,
+                facilities: ['AC', 'Proyektor', 'Papan Tulis'],
+                status: 'KOSONG',
+                currentSchedule: null
+            }
+        ];
+
+        // Master Data Booking Pengajuan
+        let bookingsData = [
+            {
+                id: 'BK-1001',
+                roomId: 'R101',
+                roomName: 'FT-01 (Gedung A)',
+                userName: 'Ahmad Subagja',
+                userNum: '22010145',
+                role: 'Mahasiswa',
+                date: '2026-11-12',
+                startTime: '13:00',
+                endTime: '15:00',
+                purpose: 'Diskusi Proyek Akhir Praktikum Web',
+                status: 'PENDING' // PENDING, APPROVED, REJECTED
+            },
+            {
+                id: 'BK-1002',
+                roomId: 'R103',
+                roomName: 'FT-03 (Gedung A)',
+                userName: 'Dr. Aris Setiawan',
+                userNum: '19850310200',
+                role: 'Dosen',
+                date: '2026-11-11',
+                startTime: '08:00',
+                endTime: '10:00',
+                purpose: 'Kelas Pengganti Basis Data',
+                status: 'APPROVED'
+            }
+        ];
+
+        // System Initialization
+        window.onload = function() {
+            // Set input date default to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('bookDate').value = today;
+
+            // Render components
+            renderRooms();
+            renderBookings();
+            populateReportRooms();
+            updatePendingBadge();
+        };
+
+        // --- ROLE SWITCHER HANDLER ---
+        function changeUserRole(role) {
+            currentUser.role = role;
+            const badge = document.getElementById('roleBadge');
+            const title = document.getElementById('bannerTitle');
+            const desc = document.getElementById('bannerDesc');
+            const nameEl = document.getElementById('userDisplayName');
+            const numEl = document.getElementById('userDisplayId');
+            const adminNotice = document.getElementById('adminNotice');
+
+            if (role === 'mahasiswa') {
+                currentUser.name = 'Rizky Adlani';
+                currentUser.idNumber = 'NIM: 22010199';
+                badge.innerText = 'Mahasiswa Mode';
+                badge.className = 'bg-brand-500/20 text-brand-300 border border-brand-500/30 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider';
+                title.innerText = 'Cari & Booking Ruangan Kampus';
+                desc.innerText = 'Temukan ruangan kosong untuk belajar kelompok, kegiatan UKM, atau kelas pengganti secara instant.';
+                adminNotice.classList.add('hidden');
+            } else if (role === 'dosen') {
+                currentUser.name = 'Dr. Irwan Kusuma, M.Kom';
+                currentUser.idNumber = 'NIDN: 0412098801';
+                badge.innerText = 'Dosen Mode';
+                badge.className = 'bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider';
+                title.innerText = 'Booking Ruangan Perkuliahan';
+                desc.innerText = 'Reservasi kelas pengganti, bimbingan akademik, atau rapat dosen.';
+                adminNotice.classList.add('hidden');
+            } else if (role === 'admin') {
+                currentUser.name = 'BAAK Admin Staff';
+                currentUser.idNumber = 'ID Staff: ADM-09';
+                badge.innerText = 'Admin BAAK Mode';
+                badge.className = 'bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider';
+                title.innerText = 'Panel Pengelolaan & Approval Ruangan';
+                desc.innerText = 'Setujui atau tolak pengajuan pemesanan ruangan dari Mahasiswa dan Dosen.';
+                adminNotice.classList.remove('hidden');
+            }
+
+            nameEl.innerText = currentUser.name;
+            numEl.innerText = currentUser.idNumber;
+
+            // Re-render views
+            renderRooms();
+            renderBookings();
+            showToast(`Beralih ke peran: ${role.toUpperCase()}`, 'info');
+        }
+
+        // --- NAVIGATION CONTROLLER ---
+        function switchTab(tabName) {
+            const viewRooms = document.getElementById('viewRooms');
+            const viewBookings = document.getElementById('viewBookings');
+            
+            const navTabRooms = document.getElementById('navTabRooms');
+            const navTabBookings = document.getElementById('navTabBookings');
+
+            const mobileNavRooms = document.getElementById('mobileNavRooms');
+            const mobileNavBookings = document.getElementById('mobileNavBookings');
+
+            if (tabName === 'rooms') {
+                viewRooms.classList.remove('hidden');
+                viewBookings.classList.add('hidden');
+
+                // Desktop style
+                navTabRooms.className = "px-4 py-2 text-sm font-semibold rounded-lg text-brand-700 bg-white shadow-sm transition";
+                navTabBookings.className = "px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition relative";
+
+                // Mobile style
+                mobileNavRooms.className = "flex-1 text-center py-2 text-xs font-bold text-brand-600 border-b-2 border-brand-600";
+                mobileNavBookings.className = "flex-1 text-center py-2 text-xs font-semibold text-gray-500 relative";
+            } else {
+                viewRooms.classList.add('hidden');
+                viewBookings.classList.remove('hidden');
+
+                // Desktop style
+                navTabBookings.className = "px-4 py-2 text-sm font-semibold rounded-lg text-brand-700 bg-white shadow-sm transition relative";
+                navTabRooms.className = "px-4 py-2 text-sm font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition";
+
+                // Mobile style
+                mobileNavBookings.className = "flex-1 text-center py-2 text-xs font-bold text-brand-600 border-b-2 border-brand-600 relative";
+                mobileNavRooms.className = "flex-1 text-center py-2 text-xs font-semibold text-gray-500";
+            }
+        }
+
+        // --- RENDER ROOMS GRID ---
+        function renderRooms() {
+            const grid = document.getElementById('roomsGrid');
+            const emptyState = document.getElementById('emptyRooms');
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const bldgVal = document.getElementById('buildingFilter').value;
+            const capVal = parseInt(document.getElementById('capacityFilter').value) || 0;
+            const statusVal = document.getElementById('statusFilter').value;
+
+            // Selected Facilities
+            const selectedFacilities = Array.from(document.querySelectorAll('.facilityCheck:checked')).map(cb => cb.value);
+
+            // Filter logic
+            const filtered = roomsData.filter(room => {
+                const matchesSearch = room.name.toLowerCase().includes(searchVal) || room.building.toLowerCase().includes(searchVal);
+                const matchesBldg = (bldgVal === 'ALL') || (room.building === bldgVal);
+                const matchesCap = room.capacity >= capVal;
+                const matchesStatus = (statusVal === 'ALL') || (room.status === statusVal);
+                
+                // Must have all checked facilities
+                const matchesFac = selectedFacilities.every(fac => room.facilities.includes(fac));
+
+                return matchesSearch && matchesBldg && matchesCap && matchesStatus && matchesFac;
+            });
+
+            document.getElementById('roomCountTag').innerText = `${filtered.length} Ruangan`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Generate HTML for Cards
+            grid.innerHTML = filtered.map(room => {
+                const isKosong = room.status === 'KOSONG';
+                const statusBadge = isKosong 
+                    ? `<span class="bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> KOSONG</span>`
+                    : `<span class="bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> TERISI</span>`;
+
+                const scheduleText = room.currentSchedule 
+                    ? `<div class="mt-3 p-2.5 bg-rose-50 border border-rose-100 rounded-xl text-xs text-rose-900">
+                        <span class="font-bold block text-[11px] uppercase tracking-wide text-rose-600 mb-0.5"><i class="fa-solid fa-clock"></i> Perkuliahan Berlangsung</span>
+                        <div class="font-semibold">${room.currentSchedule.subject}</div>
+                        <div class="text-[11px] text-rose-700">Pengampu: ${room.currentSchedule.lecturer} (s/d ${room.currentSchedule.until})</div>
+                       </div>`
+                    : `<div class="mt-3 p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-xs text-emerald-800 flex items-center justify-between">
+                        <span><i class="fa-solid fa-check-circle text-emerald-600 mr-1"></i> Siap Digunakan / Dibooking</span>
+                        <span class="text-[10px] text-emerald-600 font-bold">Bebas Jam Bintang</span>
+                       </div>`;
+
+                const facilitiesBadges = room.facilities.map(fac => {
+                    let icon = 'fa-tag';
+                    if (fac === 'AC') icon = 'fa-snowflake text-blue-400';
+                    if (fac === 'Proyektor') icon = 'fa-video text-purple-500';
+                    if (fac === 'Papan Tulis') icon = 'fa-chalkboard text-emerald-600';
+                    if (fac === 'Sound System') icon = 'fa-volume-high text-amber-500';
+
+                    return `<span class="bg-gray-100 text-gray-600 border border-gray-200 px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1">
+                                <i class="fa-solid ${icon}"></i> ${fac}
+                            </span>`;
+                }).join('');
+
+                const actionButton = isKosong 
+                    ? `<button onclick="openBookingModal('${room.id}')" class="w-full mt-4 bg-brand-600 hover:bg-brand-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md shadow-brand-200 flex items-center justify-center gap-2 transition">
+                        <i class="fa-regular fa-calendar-plus text-sm"></i> Ajukan Booking Sekarang
+                       </button>`
+                    : `<button onclick="showToast('Ruangan sedang terisi perkuliahan utama!', 'warning')" class="w-full mt-4 bg-gray-200 text-gray-500 font-bold py-2.5 px-4 rounded-xl text-xs cursor-not-allowed flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-lock text-sm"></i> Ruangan Sedang Terisi
+                       </button>`;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between">
+                        <div>
+                            <!-- Header Card -->
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">${room.building}</span>
+                                    <h3 class="text-lg font-bold text-gray-900 leading-tight">${room.name}</h3>
+                                </div>
+                                ${statusBadge}
+                            </div>
+
+                            <!-- Capacity & Info -->
+                            <div class="flex items-center gap-4 text-xs text-gray-600 mb-3">
+                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-users text-gray-400"></i> Max ${room.capacity} Orang</span>
+                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-door-open text-gray-400"></i> ${room.id}</span>
+                            </div>
+
+                            <!-- Facilities -->
+                            <div class="space-y-1">
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wide">Fasilitas Ruangan:</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${facilitiesBadges}
+                                </div>
+                            </div>
+
+                            <!-- Schedule details -->
+                            ${scheduleText}
+                        </div>
+
+                        <!-- Action Button -->
+                        ${actionButton}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Apply Filters Helper
+        function applyFilters() {
+            renderRooms();
+        }
+
+        // Reset Filters Helper
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('buildingFilter').value = 'ALL';
+            document.getElementById('capacityFilter').value = '0';
+            document.getElementById('statusFilter').value = 'ALL';
+            document.querySelectorAll('.facilityCheck').forEach(cb => cb.checked = false);
+            renderRooms();
+        }
+
+        // --- RENDER BOOKINGS TAB ---
+        function renderBookings() {
+            const container = document.getElementById('bookingsList');
+            const emptyBookings = document.getElementById('emptyBookings');
+
+            if (bookingsData.length === 0) {
+                container.innerHTML = '';
+                emptyBookings.classList.remove('hidden');
+                return;
+            } else {
+                emptyBookings.classList.add('hidden');
+            }
+
+            container.innerHTML = bookingsData.map(b => {
+                let statusTag = '';
+                if (b.status === 'PENDING') {
+                    statusTag = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-hourglass-half text-amber-600"></i> Menunggu Persetujuan BAAK</span>`;
+                } else if (b.status === 'APPROVED') {
+                    statusTag = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-circle-check text-emerald-600"></i> Disetujui BAAK</span>`;
+                } else {
+                    statusTag = `<span class="bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-circle-xmark text-rose-600"></i> Ditolak</span>`;
+                }
+
+                // Admin Action Buttons (Only visible in Admin Mode & PENDING status)
+                const adminActions = (currentUser.role === 'admin' && b.status === 'PENDING')
+                    ? `<div class="flex items-center gap-2 pt-3 border-t border-gray-100 mt-3 justify-end">
+                        <span class="text-xs text-gray-500 font-semibold mr-auto">Aksi Admin BAAK:</span>
+                        <button onclick="updateBookingStatus('${b.id}', 'APPROVED')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-check"></i> Setujui
+                        </button>
+                        <button onclick="updateBookingStatus('${b.id}', 'REJECTED')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-xmark"></i> Tolak
+                        </button>
+                       </div>`
+                    : '';
+
+                return `
+                    <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:border-brand-200 transition">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-gray-100 text-gray-700 font-mono text-xs px-2 py-0.5 rounded font-bold">${b.id}</span>
+                                <h4 class="font-bold text-gray-900 text-sm sm:text-base">${b.roomName}</h4>
+                            </div>
+                            <div>${statusTag}</div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100 my-2">
+                            <div>
+                                <span class="text-gray-400 block text-[10px] font-bold">PEMOHON (${b.role.toUpperCase()})</span>
+                                <span class="font-semibold text-gray-800">${b.userName}</span> (${b.userNum})
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block text-[10px] font-bold">WAKTU BOOKING</span>
+                                <span class="font-semibold text-gray-800">${formatDateIndo(b.date)}</span> (${b.startTime} - ${b.endTime} WIB)
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block text-[10px] font-bold">KEPERLUAN</span>
+                                <span class="font-semibold text-gray-800">${b.purpose}</span>
+                            </div>
+                        </div>
+                        ${adminActions}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- BOOKING MODAL LOGIC & CONFLICT CHECK ---
+        function openBookingModal(roomId) {
+            const room = roomsData.find(r => r.id === roomId);
+            if (!room) return;
+
+            document.getElementById('bookRoomId').value = room.id;
+            document.getElementById('modalRoomTitle').innerText = `Ruangan: ${room.name} (${room.building})`;
+            document.getElementById('modalCapacity').innerText = room.capacity;
+            document.getElementById('modalBuilding').innerText = room.building;
+
+            document.getElementById('bookUserName').value = currentUser.name;
+            document.getElementById('bookUserNum').value = currentUser.idNumber;
+            document.getElementById('bookUserNumLabel').innerText = currentUser.role === 'dosen' ? 'NIDN Dosen' : 'NIM Mahasiswa';
+
+            // Clear alert
+            document.getElementById('bookingConflictAlert').classList.add('hidden');
+
+            // Show Modal
+            const modal = document.getElementById('bookingModal');
+            modal.classList.remove('invisible', 'opacity-0');
+            modal.children[1].classList.remove('scale-95');
+            modal.children[1].classList.add('scale-100');
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('bookingModal');
+            modal.children[1].classList.remove('scale-100');
+            modal.children[1].classList.add('scale-95');
+            modal.classList.add('invisible', 'opacity-0');
+        }
+
+        function handleBookingSubmit(e) {
+            e.preventDefault();
+
+            const roomId = document.getElementById('bookRoomId').value;
+            const room = roomsData.find(r => r.id === roomId);
+            const date = document.getElementById('bookDate').value;
+            const startTime = document.getElementById('bookStartTime').value;
+            const endTime = document.getElementById('bookEndTime').value;
+            const purpose = document.getElementById('bookPurpose').value;
+
+            // Simple time validation (startTime < endTime)
+            if (startTime >= endTime) {
+                showConflictAlert("Jam selesai harus lebih akhir dari jam mulai!");
+                return;
+            }
+
+            // Conflict Check Algorithm against existing APPROVED bookings or room schedule
+            const hasConflict = checkBookingConflict(roomId, date, startTime, endTime);
+
+            if (hasConflict) {
+                showConflictAlert("Jadwal bentrok! Ruangan ini sudah dibooking atau ada perkuliahan pada slot waktu tersebut.");
+                return;
+            }
+
+            // Create New Booking Object
+            const newBooking = {
+                id: 'BK-' + Math.floor(1000 + Math.random() * 9000),
+                roomId: roomId,
+                roomName: `${room.name} (${room.building})`,
+                userName: currentUser.name,
+                userNum: currentUser.idNumber,
+                role: currentUser.role === 'mahasiswa' ? 'Mahasiswa' : (currentUser.role === 'dosen' ? 'Dosen' : 'Admin'),
+                date: date,
+                startTime: startTime,
+                endTime: endTime,
+                purpose: purpose,
+                status: 'PENDING'
+            };
+
+            bookingsData.unshift(newBooking);
+
+            closeBookingModal();
+            updatePendingBadge();
+            renderBookings();
+            switchTab('bookings');
+
+            showToast('Pengajuan booking berhasil dikirim! Menunggu persetujuan BAAK.', 'success');
+        }
+
+        function checkBookingConflict(roomId, date, startTime, endTime) {
+            // Check overlapping against existing bookings in the system
+            const overlapping = bookingsData.some(b => {
+                if (b.roomId === roomId && b.date === date && b.status !== 'REJECTED') {
+                    // Time overlap condition: (StartA < EndB) AND (EndA > StartB)
+                    return (startTime < b.endTime && endTime > b.startTime);
+                }
+                return false;
+            });
+
+            return overlapping;
+        }
+
+        function showConflictAlert(msg) {
+            const alertEl = document.getElementById('bookingConflictAlert');
+            document.getElementById('conflictAlertText').innerText = msg;
+            alertEl.classList.remove('hidden');
+        }
+
+        // --- ADMIN APPROVAL HANDLER ---
+        function updateBookingStatus(bookingId, newStatus) {
+            const booking = bookingsData.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            booking.status = newStatus;
+
+            // If Approved, update room status dynamically for real-time visualization
+            if (newStatus === 'APPROVED') {
+                const room = roomsData.find(r => r.id === booking.roomId);
+                if (room) {
+                    room.status = 'TERISI';
+                    room.currentSchedule = {
+                        subject: `[BOOKING] ${booking.purpose}`,
+                        lecturer: `${booking.userName} (${booking.role})`,
+                        until: `${booking.endTime} WIB`
+                    };
+                }
+            }
+
+            renderBookings();
+            renderRooms();
+            updatePendingBadge();
+
+            const statusText = newStatus === 'APPROVED' ? 'DISETUJUI' : 'DITOLAK';
+            const toastType = newStatus === 'APPROVED' ? 'success' : 'warning';
+            showToast(`Pengajuan ${bookingId} telah ${statusText}`, toastType);
+        }
+
+        function updatePendingBadge() {
+            const pendingCount = bookingsData.filter(b => b.status === 'PENDING').length;
+            const badge = document.getElementById('pendingBadge');
+            const mobileBadge = document.getElementById('mobilePendingBadge');
+
+            if (pendingCount > 0) {
+                badge.innerText = pendingCount;
+                badge.classList.remove('hidden');
+                mobileBadge.innerText = pendingCount;
+                mobileBadge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+                mobileBadge.classList.add('hidden');
+            }
+        }
+
+        // --- REPORT FACILITY DAMAGE LOGIC ---
+        function populateReportRooms() {
+            const select = document.getElementById('reportRoomSelect');
+            select.innerHTML = roomsData.map(r => `<option value="${r.name} - ${r.building}">${r.name} (${r.building})</option>`).join('');
+        }
+
+        function openReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('invisible', 'opacity-0');
+            modal.children[1].classList.remove('scale-95');
+            modal.children[1].classList.add('scale-100');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.children[1].classList.remove('scale-100');
+            modal.children[1].classList.add('scale-95');
+            modal.classList.add('invisible', 'opacity-0');
+        }
+
+        function handleReportSubmit(e) {
+            e.preventDefault();
+            const roomName = document.getElementById('reportRoomSelect').value;
+            const facility = document.getElementById('reportFacilityType').value;
+            
+            closeReportModal();
+            document.getElementById('reportDesc').value = '';
+            showToast(`Laporan kerusakan ${facility} di ${roomName} telah diteruskan ke teknisi/BAAK!`, 'success');
+        }
+
+        // --- HELPER UTILITIES ---
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+            return new Date(dateStr).toLocaleDateString('id-ID', options);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bg = 'bg-gray-900 text-white';
+            let icon = 'fa-circle-info';
+            if (type === 'success') {
+                bg = 'bg-emerald-600 text-white';
+                icon = 'fa-circle-check';
+            } else if (type === 'warning') {
+                bg = 'bg-amber-600 text-white';
+                icon = 'fa-triangle-exclamation';
+            }
+
+            toast.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i> <span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Animate In
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Remove after 3.5 sec
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
